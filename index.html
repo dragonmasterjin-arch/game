@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>100은 위험해</title>
+<style>
+  body {
+    margin:0;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    background:#111;
+    font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', Arial, sans-serif;
+    color:#fff;
+  }
+  h1 {
+    font-size:3rem;
+    color:red;
+    margin-bottom:20px;
+    font-weight:bold;
+  }
+  #turnIndicator {
+    position: absolute;
+    right: 20px;
+    top: 50px;
+    font-size:3rem;
+    font-weight:bold;
+  }
+  #card {
+    width: 200px;
+    height: 300px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    font-weight:bold;
+    animation: pop 0.3s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  #drawButton, #restartButton {
+    padding: 15px 30px;
+    font-size: 1.5rem;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+  #drawButton.active { background: #0f0; color:#111; cursor:pointer;}
+  #drawButton.disabled { background: #555; color:#888; cursor:not-allowed;}
+  #restartButton { background:#ff0; color:#111; display:none; }
+  #score { font-size:1.5rem;}
+  #result { font-size:1.8rem; margin-top:10px; font-weight:bold; }
+</style>
+</head>
+<body>
+<h1>100은 위험해</h1>
+<div id="card">?</div>
+<div id="turnIndicator"></div>
+<button id="drawButton" class="active">카드 뽑기</button>
+<button id="restartButton">다시 시작</button>
+<div id="score">점수: 0</div>
+<div id="result"></div>
+
+<script>
+let totalScore = 0;
+let gameOver = false;
+let playerTurn = true;
+
+const cardElement = document.getElementById('card');
+const scoreElement = document.getElementById('score');
+const drawButton = document.getElementById('drawButton');
+const restartButton = document.getElementById('restartButton');
+const turnIndicator = document.getElementById('turnIndicator');
+const resultElement = document.getElementById('result');
+
+function getRandomCard() {
+  if(Math.random()<0.15) return Math.floor(Math.random()*10)-10;
+  else return Math.floor(Math.random()*20)+1;
+}
+
+function updateTurnIndicator() {
+  if(gameOver){
+    turnIndicator.textContent = "";
+    return;
+  }
+  if(playerTurn){
+    turnIndicator.textContent = "내 차례";
+    turnIndicator.style.color = "#3BB7FF";
+  } else {
+    turnIndicator.textContent = "컴퓨터 차례";
+    turnIndicator.style.color = "#FF3B3B";
+  }
+}
+
+function drawCard(isPlayer){
+  let card = getRandomCard();
+  totalScore += card;
+  scoreElement.textContent = `점수: ${totalScore}`;
+
+  // 카드 색상
+  let cardColor = isPlayer ? "#3BB7FF" : "#FF3B3B";
+  cardElement.style.background = cardColor;
+  cardElement.style.color = "#fff";
+
+  let cardText = (card>0?"+":"") + card;
+  cardElement.textContent = cardText;
+  cardElement.style.animation = 'none';
+  void cardElement.offsetWidth;
+  cardElement.style.animation = 'pop 0.3s ease';
+
+  // 승/패 체크
+  if(totalScore >= 100){
+    gameOver = true;
+    if(isPlayer){
+      cardElement.style.background = "#FF0000";
+      cardElement.textContent = "패배";
+      cardElement.style.color = "#FFFF00";
+      resultElement.textContent = "패배했다!";
+      resultElement.style.color = "#FFFF00";
+    } else {
+      cardElement.style.background = "#0000FF";
+      cardElement.textContent = "승리";
+      cardElement.style.color = "#00FF00";
+      resultElement.textContent = "승리했다!";
+      resultElement.style.color = "#00FF00";
+    }
+    drawButton.disabled = true;
+    drawButton.classList.remove('active');
+    drawButton.classList.add('disabled');
+    turnIndicator.textContent = "";
+    restartButton.style.display = "block";
+  }
+}
+
+drawButton.addEventListener('click', ()=>{
+  if(gameOver || !playerTurn) return;
+
+  // 플레이어 차례
+  drawCard(true);
+  if(gameOver) return;
+
+  playerTurn = false;
+  updateTurnIndicator();
+  drawButton.disabled = true;
+  drawButton.classList.remove('active');
+  drawButton.classList.add('disabled');
+
+  // 컴퓨터 차례 2초 후
+  setTimeout(()=>{
+    drawCard(false);
+    if(!gameOver){
+      playerTurn = true;
+      updateTurnIndicator();
+      drawButton.disabled = false;
+      drawButton.classList.remove('disabled');
+      drawButton.classList.add('active');
+    } else {
+      turnIndicator.textContent = "";
+    }
+  }, 2000);
+});
+
+restartButton.addEventListener('click', ()=>{
+  // 초기화
+  totalScore = 0;
+  gameOver = false;
+  playerTurn = true;
+  scoreElement.textContent = `점수: ${totalScore}`;
+  cardElement.textContent = "?";
+  cardElement.style.background = "#222";
+  cardElement.style.color = "#fff";
+  resultElement.textContent = "";
+  restartButton.style.display = "none";
+  drawButton.disabled = false;
+  drawButton.classList.remove('disabled');
+  drawButton.classList.add('active');
+  updateTurnIndicator();
+});
+
+updateTurnIndicator();
+</script>
+</body>
+</html>
